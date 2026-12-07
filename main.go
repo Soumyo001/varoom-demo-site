@@ -2,7 +2,7 @@ package main
 
 import (
 	"os"
-	"varoom/config"
+	"varoom/controllers"
 	"varoom/routers"
 
 	"github.com/beego/beego/v2/core/logs"
@@ -10,7 +10,7 @@ import (
 )
 
 func main() {
-	cfg, err := config.Load()
+	cfg, err := controllers.LoadConfig()
 	if err != nil {
 		logs.Critical("invalid conf/app.conf:\n%v", err)
 		os.Exit(1)
@@ -18,9 +18,9 @@ func main() {
 
 	routers.Register(cfg)
 
-	logs.Info("starting %s on :%d", cfg.AppName, cfg.HTTPPort)
-	logs.Info("config OK -> TravelAPI timeout: %s | internal API timeout: %s | origin: %s",
-		cfg.TravelAPITimeout, cfg.InternalAPITimeout, cfg.TravelAPIOrigin)
+	logs.Info("starting %s on :%d (runmode=%s)", cfg.AppName, cfg.HTTPPort, cfg.RunMode)
+	logs.Info("config OK -> TravelAPI timeout: %s | internal API: %s (timeout %s)",
+		cfg.TravelAPITimeout, cfg.InternalAPIBaseURL, cfg.InternalAPITimeout)
 
 	beego.Run()
 }

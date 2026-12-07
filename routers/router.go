@@ -1,7 +1,6 @@
 package routers
 
 import (
-	"varoom/config"
 	"varoom/controllers"
 	"varoom/filters"
 	"varoom/services/activities"
@@ -10,7 +9,7 @@ import (
 	beego "github.com/beego/beego/v2/server/web"
 )
 
-func Register(cfg *config.Config) {
+func Register(cfg *controllers.Config) {
 	travel := travelapi.NewClient(cfg.TravelAPIBaseURL, cfg.TravelAPIOrigin, cfg.TravelAPITimeout)
 	controllers.SetActivitiesFetcher(travel)
 
