@@ -9,7 +9,6 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"strings"
 	"time"
 	"varoom/models"
 )
@@ -31,46 +30,21 @@ func (e *APIError) Error() string {
 	return fmt.Sprintf("internal activities API responded with HTTP %d: %s", e.StatusCode, e.Message)
 }
 
-type result struct {
-	data models.ActivitiesResponse
-	err  error
-}
-
 type Client struct {
 	baseURL string
 	apiKey  string
-	timeout time.Duration
 	http    *http.Client
 }
 
 func NewClient(baseURL, apiKey string, timeout time.Duration) *Client {
 	return &Client{
-		baseURL: strings.TrimRight(baseURL, "/"),
+		baseURL: baseURL,
 		apiKey:  apiKey,
-		timeout: timeout,
 		http:    &http.Client{Timeout: timeout},
 	}
 }
 
 func (c *Client) Get(ctx context.Context, location string) (models.ActivitiesResponse, error) {
-	ctx, cancel := context.WithTimeout(ctx, c.timeout)
-	defer cancel()
-
-	ch := make(chan result, 1)
-	go func() {
-		data, err := c.fetch(ctx, location)
-		ch <- result{data: data, err: err}
-	}()
-
-	select {
-	case r := <-ch:
-		return r.data, r.err
-	case <-ctx.Done():
-		return models.ActivitiesResponse{}, classifyTransportError(ctx.Err())
-	}
-}
-
-func (c *Client) fetch(ctx context.Context, location string) (models.ActivitiesResponse, error) {
 	var out models.ActivitiesResponse
 
 	endpoint := c.baseURL + "/api/v1/get-activities/" + url.PathEscape(location)

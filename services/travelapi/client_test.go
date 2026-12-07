@@ -25,8 +25,6 @@ const categoryDestin = `{"Success":true,
   {"ID":"EP-2","Published":true,"Property":{"PropertyName":"No Reviews Yet","Price":350.73}}
  ]}}`
 
-const categoryEmpty = `{"Success":true,"GeoInfo":{"ShortName":"Nowhere"},"Result":{"Count":0,"Items":[]}}`
-
 type fakeAPI struct {
 	location     string
 	locationCode int
@@ -92,11 +90,24 @@ func TestToCategorySlug(t *testing.T) {
 	}
 }
 
-func TestGetActivities_Success(t *testing.T) {
-	f := &fakeAPI{location: locationDestin, category: categoryDestin}
+func TestLookupLocation_Success(t *testing.T) {
+	f := &fakeAPI{location: locationDestin}
 	c := newTestClient(f.server(t), 2*time.Second)
 
-	res, err := c.GetActivities(context.Background(), "destin")
+	slug, err := c.LookupLocation(context.Background(), "destin")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if slug != "usa/florida/destin" {
+		t.Errorf("slug = %q, want usa/florida/destin", slug)
+	}
+}
+
+func TestGetCategory_Success(t *testing.T) {
+	f := &fakeAPI{category: categoryDestin}
+	c := newTestClient(f.server(t), 2*time.Second)
+
+	cat, err := c.GetCategory(context.Background(), "usa/florida/destin")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -106,16 +117,13 @@ func TestGetActivities_Success(t *testing.T) {
 	if got := f.gotOrigin.Load(); got != "varoom.com" {
 		t.Errorf("Origin header = %v, want varoom.com", got)
 	}
-	if res.LocationName != "Destin" || len(res.Activities) != 2 || len(res.Breadcrumbs) != 3 {
-		t.Errorf("unexpected mapping: name=%q activities=%d crumbs=%d",
-			res.LocationName, len(res.Activities), len(res.Breadcrumbs))
-	}
-	if res.Activities[1].ReviewScore != 0 || res.Activities[1].RatingLabel != "" {
-		t.Errorf("item without reviews should have zero score and empty label")
+	if cat.GeoInfo.ShortName != "Destin" || len(cat.Result.Items) != 2 || len(cat.GeoInfo.Breadcrumbs) != 3 {
+		t.Errorf("unexpected decode: name=%q items=%d crumbs=%d",
+			cat.GeoInfo.ShortName, len(cat.Result.Items), len(cat.GeoInfo.Breadcrumbs))
 	}
 }
 
-func TestGetActivities_Errors(t *testing.T) {
+func TestLookupLocation_Errors(t *testing.T) {
 	tests := []struct {
 		name    string
 		api     *fakeAPI
@@ -126,16 +134,13 @@ func TestGetActivities_Errors(t *testing.T) {
 		{"location miss (404)", &fakeAPI{location: locationMiss, locationCode: 404}, time.Second, ErrLocationNotFound},
 		{"location 500", &fakeAPI{location: "oops", locationCode: 500}, time.Second, ErrUpstream},
 		{"location invalid JSON", &fakeAPI{location: "<html>not json"}, time.Second, ErrInvalidResponse},
-		{"category 503", &fakeAPI{location: locationDestin, category: "", categoryCode: 503}, time.Second, ErrUpstream},
-		{"category invalid JSON", &fakeAPI{location: locationDestin, category: `{"Result":`}, time.Second, ErrInvalidResponse},
-		{"category empty items", &fakeAPI{location: locationDestin, category: categoryEmpty}, time.Second, ErrNoActivities},
-		{"slow upstream -> timeout", &fakeAPI{location: locationDestin, category: categoryDestin, delay: 500 * time.Millisecond}, 100 * time.Millisecond, ErrTimeout},
+		{"slow upstream -> timeout", &fakeAPI{location: locationDestin, delay: 500 * time.Millisecond}, 100 * time.Millisecond, ErrTimeout},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			c := newTestClient(tt.api.server(t), tt.timeout)
-			_, err := c.GetActivities(context.Background(), "destin")
+			_, err := c.LookupLocation(context.Background(), "destin")
 			if !errors.Is(err, tt.want) {
 				t.Fatalf("got error %v, want %v", err, tt.want)
 			}
@@ -143,13 +148,54 @@ func TestGetActivities_Errors(t *testing.T) {
 	}
 }
 
-func TestGetActivities_StatusErrorKeepsCode(t *testing.T) {
+func TestGetCategory_Errors(t *testing.T) {
+	tests := []struct {
+		name    string
+		api     *fakeAPI
+		timeout time.Duration
+		want    error
+	}{
+		{"category 404", &fakeAPI{categoryCode: 404}, time.Second, ErrNoActivities},
+		{"category 503", &fakeAPI{categoryCode: 503}, time.Second, ErrUpstream},
+		{"category invalid JSON", &fakeAPI{category: `{"Result":`}, time.Second, ErrInvalidResponse},
+		{"slow upstream -> timeout", &fakeAPI{category: categoryDestin, delay: 500 * time.Millisecond}, 100 * time.Millisecond, ErrTimeout},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := newTestClient(tt.api.server(t), tt.timeout)
+			_, err := c.GetCategory(context.Background(), "usa/florida/destin")
+			if !errors.Is(err, tt.want) {
+				t.Fatalf("got error %v, want %v", err, tt.want)
+			}
+		})
+	}
+}
+
+func TestLookupLocation_StatusErrorKeepsCode(t *testing.T) {
 	f := &fakeAPI{location: "x", locationCode: http.StatusBadGateway}
 	c := newTestClient(f.server(t), time.Second)
 
-	_, err := c.GetActivities(context.Background(), "destin")
+	_, err := c.LookupLocation(context.Background(), "destin")
 	var se *StatusError
 	if !errors.As(err, &se) || se.StatusCode != http.StatusBadGateway {
 		t.Fatalf("expected *StatusError with 502, got %v", err)
+	}
+}
+
+func TestLookupLocation_ParentCancelStopsCall(t *testing.T) {
+	f := &fakeAPI{location: locationDestin, delay: 2 * time.Second}
+	c := newTestClient(f.server(t), 5*time.Second)
+
+	// Simulates the browser closing the tab 50ms into the request.
+	ctx, cancel := context.WithCancel(context.Background())
+	time.AfterFunc(50*time.Millisecond, cancel)
+
+	start := time.Now()
+	if _, err := c.LookupLocation(ctx, "destin"); !errors.Is(err, ErrUpstream) {
+		t.Fatalf("got %v, want ErrUpstream", err)
+	}
+	if elapsed := time.Since(start); elapsed > time.Second {
+		t.Fatalf("LookupLocation ignored the cancellation and waited %s", elapsed)
 	}
 }

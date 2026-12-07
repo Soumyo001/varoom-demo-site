@@ -20,7 +20,7 @@ travelapi_timeout_seconds = 10
 [INTERNALAPI]
 # Host only (scheme + host, no port): the port comes from [APP] httpport
 internal_api_host = <internal-api-host>
-internal_api_timeout_seconds = 15
+internal_api_timeout_seconds = 25
 
 [IMAGES]
 image_base_url = <image-service-url-for-file-names>

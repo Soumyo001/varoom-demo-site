@@ -7,16 +7,12 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
-	"unicode/utf8"
-
-	"github.com/beego/beego/v2/core/logs"
-	beego "github.com/beego/beego/v2/server/web"
 
 	"varoom/models"
 	"varoom/services/activities"
-)
 
-const maxLocationLength = 100
+	"github.com/beego/beego/v2/core/logs"
+)
 
 type ActivitiesSource interface {
 	Get(ctx context.Context, location string) (models.ActivitiesResponse, error)
@@ -41,31 +37,11 @@ var namesWithArticle = map[string]bool{
 	"czech republic": true, "dominican republic": true,
 }
 
-type PagesController struct {
-	beego.Controller
+type ActivitiesController struct {
+	BaseController
 }
 
-func (c *PagesController) Prepare() {
-	c.Layout = "layout.tpl"
-}
-
-func (c *PagesController) Home() {
-	c.Data["Title"] = "Find Activities and Things To Do"
-	c.render(http.StatusOK, "home.tpl")
-}
-
-func (c *PagesController) Search() {
-	location := strings.TrimSpace(c.GetString("location"))
-
-	if msg := validateLocation(location); msg != "" {
-		c.renderError(http.StatusBadRequest, "Please enter a destination", msg, location)
-		return
-	}
-
-	c.Redirect("/activities/"+url.PathEscape(location), http.StatusFound)
-}
-
-func (c *PagesController) Activities() {
+func (c *ActivitiesController) Get() {
 	location := strings.TrimSpace(c.Ctx.Input.Param(":location"))
 
 	if msg := validateLocation(location); msg != "" {
@@ -73,7 +49,15 @@ func (c *PagesController) Activities() {
 		return
 	}
 
-	result, err := activitiesSource.Get(c.Ctx.Request.Context(), location)
+	ctx := c.Ctx.Request.Context()
+	ch := make(chan asyncResult[models.ActivitiesResponse], 1)
+
+	go func() {
+		data, err := activitiesSource.Get(ctx, location)
+		ch <- asyncResult[models.ActivitiesResponse]{data: data, err: err}
+	}()
+
+	data, err := await(ctx, ch)
 	if err != nil {
 		status, title, message := pageError(err, location)
 		logs.Error("activities page %q -> %d: %v", location, status, err)
@@ -81,17 +65,17 @@ func (c *PagesController) Activities() {
 		return
 	}
 
-	c.Data["Title"] = "Activities and Things To Do in " + result.LocationName
+	c.Data["Title"] = "Activities and Things To Do in " + data.LocationName
 	c.Data["Location"] = location
-	c.Data["LocationName"] = result.LocationName
-	c.Data["FullName"] = result.FullName
-	c.Data["LocationPhrase"] = locationPhrase(result.LocationName)
-	c.Data["RegionPhrase"] = regionPhrase(result.LocationName, result.Breadcrumbs)
-	c.Data["Breadcrumbs"] = buildBreadcrumbs(result.Breadcrumbs)
-	c.Data["ActivityCount"] = result.ActivityCount
-	c.Data["TotalResults"] = result.TotalResults
-	c.Data["AverageRating"] = result.AverageRating
-	c.Data["Activities"] = result.Activities
+	c.Data["LocationName"] = data.LocationName
+	c.Data["FullName"] = data.FullName
+	c.Data["LocationPhrase"] = locationPhrase(data.LocationName)
+	c.Data["RegionPhrase"] = regionPhrase(data.LocationName, data.Breadcrumbs)
+	c.Data["Breadcrumbs"] = buildBreadcrumbs(data.Breadcrumbs)
+	c.Data["ActivityCount"] = data.ActivityCount
+	c.Data["TotalResults"] = data.TotalResults
+	c.Data["AverageRating"] = data.AverageRating
+	c.Data["Activities"] = data.Activities
 
 	c.render(http.StatusOK, "activities.tpl")
 }
@@ -120,17 +104,6 @@ func regionPhrase(name string, crumbs []models.BreadcrumbItem) string {
 		return name + ", " + crumbs[1].Name
 	}
 	return locationPhrase(name)
-}
-
-func validateLocation(location string) string {
-	switch {
-	case location == "":
-		return "Type a city, region or country in the search box to see activities."
-	case utf8.RuneCountInString(location) > maxLocationLength:
-		return fmt.Sprintf("That destination is too long. Please use at most %d characters.", maxLocationLength)
-	default:
-		return ""
-	}
 }
 
 func pageError(err error, location string) (int, string, string) {
@@ -162,20 +135,4 @@ func pageError(err error, location string) (int, string, string) {
 
 	return http.StatusBadGateway, "Activities are temporarily unavailable",
 		"We couldn't load activities right now. Please try again shortly."
-}
-
-func (c *PagesController) renderError(status int, title, message, location string) {
-	c.Data["Title"] = title
-	c.Data["ErrorTitle"] = title
-	c.Data["ErrorMessage"] = message
-	c.Data["Location"] = location
-	c.render(status, "error.tpl")
-}
-
-func (c *PagesController) render(status int, tpl string) {
-	c.TplName = tpl
-	c.Ctx.Output.SetStatus(status)
-	if err := c.Render(); err != nil {
-		logs.Error("rendering %s: %v", tpl, err)
-	}
 }

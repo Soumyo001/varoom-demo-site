@@ -3,21 +3,22 @@ package controllers
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"varoom/models"
 	"varoom/services/travelapi"
 
 	"github.com/beego/beego/v2/core/logs"
-	beego "github.com/beego/beego/v2/server/web"
 )
 
 type ActivitiesFetcher interface {
-	GetActivities(ctx context.Context, location string) (models.ActivitiesResponse, error)
+	LookupLocation(ctx context.Context, keyword string) (string, error)
+	GetCategory(ctx context.Context, slug string) (models.CategoryResponse, error)
 }
 
 type ActivitiesAPIController struct {
-	beego.Controller
+	BaseController
 }
 
 var activitiesFetcher ActivitiesFetcher
@@ -30,22 +31,52 @@ func (c *ActivitiesAPIController) Prepare() {
 	c.EnableRender = false
 }
 
-func (c *ActivitiesAPIController) GetActivities() {
+func (c *ActivitiesAPIController) Get() {
 	location := strings.TrimSpace(c.Ctx.Input.Param(":location"))
 	if location == "" {
 		c.writeJSON(http.StatusBadRequest, models.ErrorResponse{Error: "location is required"})
 		return
 	}
 
-	result, err := activitiesFetcher.GetActivities(c.Ctx.Request.Context(), location)
+	ctx := c.Ctx.Request.Context()
+	slugCh := make(chan asyncResult[string], 1)
+
+	go func() {
+		slug, err := activitiesFetcher.LookupLocation(ctx, location)
+		slugCh <- asyncResult[string]{data: slug, err: err}
+	}()
+
+	slug, err := await(ctx, slugCh)
 	if err != nil {
-		status, message := errorStatus(err)
-		logs.Error("get-activities %q -> %d: %v", location, status, err)
-		c.writeJSON(status, models.ErrorResponse{Error: message})
+		c.fail(location, err)
 		return
 	}
 
-	c.writeJSON(http.StatusOK, result)
+	catCh := make(chan asyncResult[models.CategoryResponse], 1)
+	go func() {
+		cat, err := activitiesFetcher.GetCategory(ctx, slug)
+		catCh <- asyncResult[models.CategoryResponse]{data: cat, err: err}
+	}()
+
+	cat, err := await(ctx, catCh)
+	if err != nil {
+		c.fail(location, err)
+		return
+	}
+
+	response := models.NewActivitiesResponse(location, cat)
+	if len(response.Activities) == 0 {
+		c.fail(location, fmt.Errorf("%w: %q", travelapi.ErrNoActivities, location))
+		return
+	}
+
+	c.writeJSON(http.StatusOK, response)
+}
+
+func (c *ActivitiesAPIController) fail(location string, err error) {
+	status, message := errorStatus(err)
+	logs.Error("get-activities %q -> %d: %v", location, status, err)
+	c.writeJSON(status, models.ErrorResponse{Error: message})
 }
 
 func errorStatus(err error) (int, string) {
@@ -60,13 +91,5 @@ func errorStatus(err error) (int, string) {
 		return http.StatusBadGateway, "travel service returned an invalid response"
 	default:
 		return http.StatusBadGateway, "travel service is unavailable"
-	}
-}
-
-func (c *ActivitiesAPIController) writeJSON(status int, v any) {
-	c.Ctx.Output.SetStatus(status)
-	c.Data["json"] = v
-	if err := c.ServeJSON(); err != nil {
-		logs.Error("get-activities: write JSON response: %v", err)
 	}
 }

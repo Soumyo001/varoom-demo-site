@@ -39,7 +39,6 @@ const maxBodyBytes = 5 << 20 // 5 MiB
 type Client struct {
 	baseURL string
 	origin  string
-	timeout time.Duration
 	http    *http.Client
 }
 
@@ -47,75 +46,42 @@ func NewClient(baseURL, origin string, timeout time.Duration) *Client {
 	return &Client{
 		baseURL: strings.TrimRight(baseURL, "/"),
 		origin:  origin,
-		timeout: timeout,
 		http:    &http.Client{Timeout: timeout},
 	}
 }
 
-type callResult[T any] struct {
-	data T
-	err  error
-}
+func (c *Client) LookupLocation(ctx context.Context, keyword string) (string, error) {
+	endpoint := c.baseURL + "/location?" + url.Values{"keyword": {keyword}}.Encode()
 
-func fetchAsync[T any](ctx context.Context, c *Client, endpoint string, headers map[string]string) <-chan callResult[T] {
-	ch := make(chan callResult[T], 1)
-	go func() {
-		var out T
-		err := c.getJSON(ctx, endpoint, headers, &out)
-		ch <- callResult[T]{data: out, err: err}
-	}()
-	return ch
-}
-
-func await[T any](ctx context.Context, ch <-chan callResult[T]) (T, error) {
-	select {
-	case r := <-ch:
-		return r.data, r.err
-	case <-ctx.Done():
-		var zero T
-		return zero, classifyTransportError(ctx.Err())
-	}
-}
-
-func (c *Client) GetActivities(ctx context.Context, location string) (models.ActivitiesResponse, error) {
-	ctx, cancel := context.WithTimeout(ctx, c.timeout)
-	defer cancel()
-
-	locURL := c.baseURL + "/location?" + url.Values{"keyword": {location}}.Encode()
-
-	loc, err := await(ctx, fetchAsync[models.LocationResponse](ctx, c, locURL, nil))
-	if err != nil {
+	var loc models.LocationResponse
+	if err := c.getJSON(ctx, endpoint, nil, &loc); err != nil {
 		var se *StatusError
 		if errors.As(err, &se) && se.StatusCode == http.StatusNotFound {
-			return models.ActivitiesResponse{}, fmt.Errorf("%w: %q", ErrLocationNotFound, location)
+			return "", fmt.Errorf("%w: %q", ErrLocationNotFound, keyword)
 		}
-		return models.ActivitiesResponse{}, err
+		return "", err
 	}
 
 	slug := loc.ResolvedSlug()
 	if slug == "" {
-		return models.ActivitiesResponse{}, fmt.Errorf("%w: %q", ErrLocationNotFound, location)
+		return "", fmt.Errorf("%w: %q", ErrLocationNotFound, keyword)
 	}
+	return slug, nil
+}
 
-	categorySlug := ToCategorySlug(slug)
-
-	catURL := c.baseURL + "/category/details/" + url.PathEscape(categorySlug) + "?items=1"
+func (c *Client) GetCategory(ctx context.Context, slug string) (models.CategoryResponse, error) {
+	endpoint := c.baseURL + "/category/details/" + url.PathEscape(ToCategorySlug(slug)) + "?items=1"
 	headers := map[string]string{"Origin": c.origin}
 
-	cat, err := await(ctx, fetchAsync[models.CategoryResponse](ctx, c, catURL, headers))
-	if err != nil {
+	var cat models.CategoryResponse
+	if err := c.getJSON(ctx, endpoint, headers, &cat); err != nil {
 		var se *StatusError
 		if errors.As(err, &se) && se.StatusCode == http.StatusNotFound {
-			return models.ActivitiesResponse{}, fmt.Errorf("%w: %q", ErrNoActivities, location)
+			return models.CategoryResponse{}, fmt.Errorf("%w: %q", ErrNoActivities, slug)
 		}
-		return models.ActivitiesResponse{}, err
+		return models.CategoryResponse{}, err
 	}
-
-	result := models.NewActivitiesResponse(location, cat)
-	if len(result.Activities) == 0 {
-		return models.ActivitiesResponse{}, fmt.Errorf("%w: %q", ErrNoActivities, location)
-	}
-	return result, nil
+	return cat, nil
 }
 
 func ToCategorySlug(slug string) string {

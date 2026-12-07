@@ -23,17 +23,18 @@ func Register(cfg *controllers.Config) {
 	// Filters
 	beego.InsertFilter("/api/v1/*", beego.BeforeRouter, filters.RequireAPIKey(cfg.APIKey))
 
-	// Pages
-	pages := &controllers.PagesController{}
-	beego.Router("/", pages, "get:Home")
-	beego.Router("/search", pages, "get:Search")
-	beego.Router("/activities/:location", pages, "get:Activities")
-	beego.Router("/activities", pages, "get:Activities")
-	beego.Router("/activities/", pages, "get:Activities")
+	// Pages: one controller per page
+	beego.Router("/", &controllers.IndexController{}, "get:Get")
+	beego.Router("/search", &controllers.SearchController{}, "get:Get")
+
+	activitiesPage := &controllers.ActivitiesController{}
+	beego.Router("/activities/:location", activitiesPage, "get:Get")
+	beego.Router("/activities", activitiesPage, "get:Get")
+	beego.Router("/activities/", activitiesPage, "get:Get")
 
 	// API
 	api := &controllers.ActivitiesAPIController{}
-	beego.Router("/api/v1/get-activities/:location", api, "get:GetActivities")
-	beego.Router("/api/v1/get-activities", api, "get:GetActivities")
-	beego.Router("/api/v1/get-activities/", api, "get:GetActivities")
+	beego.Router("/api/v1/get-activities/:location", api, "get:Get")
+	beego.Router("/api/v1/get-activities", api, "get:Get")
+	beego.Router("/api/v1/get-activities/", api, "get:Get")
 }
