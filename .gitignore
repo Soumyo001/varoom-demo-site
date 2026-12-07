@@ -38,9 +38,6 @@ conf/app.conf
 
 # Build output
 /varoom
-*.exe
-*.test
-*.out
 
 # bee tool
 lastupdate.tmp

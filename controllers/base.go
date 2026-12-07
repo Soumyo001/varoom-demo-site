@@ -23,7 +23,7 @@ const (
 	keyTravelAPIOrigin  = "TRAVELAPI::travelapi_origin"
 	keyTravelAPITimeout = "TRAVELAPI::travelapi_timeout_seconds"
 
-	keyInternalAPIBaseURL = "INTERNALAPI::internal_api_base_url"
+	keyInternalAPIHost    = "INTERNALAPI::internal_api_host"
 	keyInternalAPITimeout = "INTERNALAPI::internal_api_timeout_seconds"
 
 	keyImageBaseURL      = "IMAGES::image_base_url"
@@ -62,8 +62,8 @@ func LoadConfig() (*Config, error) {
 		ImageTokenBaseURL:  trimSlash(requiredString(keyImageTokenBaseURL, &errs)),
 	}
 
-	internalAPIBaseURL := trimSlash(requiredString(keyInternalAPIBaseURL, &errs))
-	c.InternalAPIBaseURL = fmt.Sprintf("%s:%d", internalAPIBaseURL, c.HTTPPort)
+	internalAPIHost := trimSlash(requiredString(keyInternalAPIHost, &errs))
+	c.InternalAPIBaseURL = fmt.Sprintf("%s:%d", internalAPIHost, c.HTTPPort)
 
 	if len(errs) > 0 {
 		return nil, errors.Join(errs...)
@@ -84,13 +84,6 @@ func LoadConfig() (*Config, error) {
 
 	appConfig = c
 	return c, nil
-}
-
-func Get() *Config {
-	if appConfig == nil {
-		panic("config: Get() called before Load()")
-	}
-	return appConfig
 }
 
 func requiredPort(key string, errs *[]error) int {
