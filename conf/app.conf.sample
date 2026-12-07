@@ -1,0 +1,27 @@
+[APP]
+appname = varoom
+# The one port for the whole app. The internal API client reuses it too.
+httpport = 8080
+# dev | prod | test
+runmode = dev
+autorender = true
+copyrequestbody = true
+enabledocs = false
+
+[API]
+# Any long random string; clients must send it in the X-Api-Key header
+X-Api-Key = <your-api-key>
+
+[TRAVELAPI]
+travelapi_base_url = <travelapi-base-url>
+travelapi_origin = <origin-header-value>
+travelapi_timeout_seconds = 10
+
+[INTERNALAPI]
+# Host only (scheme + host, no port): the port comes from [APP] httpport
+internal_api_host = <internal-api-host>
+internal_api_timeout_seconds = 15
+
+[IMAGES]
+image_base_url = <image-service-url-for-file-names>
+image_token_base_url = <image-service-url-for-tokens>

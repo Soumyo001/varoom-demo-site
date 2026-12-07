@@ -1,0 +1,18 @@
+# Real configuration (contains credentials). Share conf/app.conf.sample instead.
+conf/app.conf
+
+# Build output
+/varoom
+*.exe
+*.test
+*.out
+
+# bee tool
+lastupdate.tmp
+routers/commentsRouter_*.go
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store

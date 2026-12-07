@@ -1,0 +1,690 @@
+/* =====================================================================
+   Varoom — Activities by Location
+   Pure CSS, no JavaScript. Sizes, spacing and colors below were measured
+   from the original page (getComputedStyle at a 1440px viewport).
+   ===================================================================== */
+
+:root {
+  --navy: #083648;          /* Top Tours box, logo, menu button */
+  --navy-tabs: #0f3d58;     /* hero category tabs */
+  --thumb: #1f4959;         /* scrollbar thumbs */
+  --track: #053040;         /* scrollbar track on navy */
+  --badge: #2c4349;         /* rating badge + "Excellent" */
+  --orange: #d74120;        /* breadcrumb bar, SEARCH ACTIVITIES, Reserve */
+  --orange-hover: #bf3618;
+  --cream: #fffae7;         /* header */
+  --yellow: #f7af24;        /* Key Highlights border */
+  --teal-1: #007f81;        /* landing search band */
+  --teal-2: #00888e;
+  --cta-1: #ff7a00;         /* SEARCH button gradient */
+  --cta-2: #ffc700;
+  --text: #000;
+  --nav-text: #191919;
+  --card-title: #393b44;
+  --muted: #8b8b8b;
+  --divider: #cccccc;
+
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-search: "Mulish", var(--font);
+  --header-h: 100px;
+}
+
+/* ---------- Base ---------- */
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 16px;
+  color: var(--text);
+  background: #fff;
+  -webkit-font-smoothing: antialiased;
+}
+
+img { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+h1, h2, h3, h4, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+
+/* Everything sits inside a 1920px column, like the original
+   (that is why the page does not spread out when zoomed out). */
+.max-container {
+  width: 100%;
+  max-width: 1920px;
+  margin: 0 auto;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* =====================================================================
+   Header (fixed, 100px)
+   ===================================================================== */
+.site-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 11;
+  background: var(--cream);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .1);
+}
+
+.site-header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--header-h);
+  padding: 0 32px;
+}
+
+.site-header__logo img { width: 322px; height: auto; }
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.site-nav__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 56px;
+  color: var(--nav-text);
+  text-transform: capitalize;
+}
+
+.site-nav__link svg { width: 16px; height: 16px; }
+
+.btn-search-activities {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 15px;
+  border-radius: 6px;
+  background: var(--orange);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.btn-search-activities:hover { background: var(--orange-hover); }
+.btn-search-activities svg { width: 24px; height: 24px; }
+
+.btn-menu img { width: 50px; height: 50px; }
+
+/* Push page content below the fixed header */
+.site-main { padding-top: var(--header-h); }
+
+/* =====================================================================
+   Breadcrumb bar
+   ===================================================================== */
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 12.5%;
+  background: var(--orange);
+  color: #fff;
+}
+
+.breadcrumb__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.breadcrumb__item {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 10px;
+}
+
+.breadcrumb__item:not(:last-child)::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  margin-left: 6px;
+  border-top: 2px solid #fff;
+  border-right: 2px solid #fff;
+  transform: rotate(45deg);
+}
+
+.breadcrumb__item a:hover { text-decoration: underline; }
+
+/* =====================================================================
+   Hero banner (650px)
+   ===================================================================== */
+.hero {
+  position: relative;
+  height: 650px;
+  margin-bottom: 60px;
+  overflow: hidden;
+  color: #fff;
+}
+
+.hero__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hero__overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, .2);
+}
+
+.hero__content {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 25px 35px 71px;  /* title sits slightly above centre, clear of the tabs */
+  text-align: center;
+}
+
+.hero__title {
+  font-size: 80px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.06em;
+}
+
+/* Category tabs: horizontally scrolling strip pinned to the bottom */
+.category-tabs {
+  position: absolute;
+  bottom: 25px;
+  left: 50%;
+  display: flex;
+  width: calc(100% - 48px);
+  max-width: 783px;
+  padding-bottom: 2px;
+  overflow-x: auto;
+  transform: translateX(-50%);
+}
+
+.category-tabs::-webkit-scrollbar { height: 6px; }
+.category-tabs::-webkit-scrollbar-track { background: transparent; margin: 0 8px; }
+.category-tabs::-webkit-scrollbar-thumb { background: var(--thumb); border-radius: 6px; }
+
+.category-tabs__item {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  height: 39px;
+  padding: 0 17px;
+  background: var(--navy-tabs);
+  border-right: 1px solid var(--cream);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.category-tabs__item:first-child { border-radius: 40px 0 0 40px; }
+.category-tabs__item:last-child { border-right: 0; border-radius: 0 40px 40px 0; }
+.category-tabs__item:hover { background: var(--navy); }
+
+/* =====================================================================
+   Discover section
+   ===================================================================== */
+.explore { padding: 0 200px 60px; }
+
+.explore__title {
+  margin-bottom: 30px;
+  font-size: 42px;
+  font-weight: 700;
+  line-height: 58px;
+  letter-spacing: -0.03em;
+}
+
+.explore__lead {
+  font-size: 22px;
+  line-height: 30px;
+}
+
+.explore__body {
+  margin-top: 26px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+/* =====================================================================
+   Key Highlights
+   ===================================================================== */
+.highlights-container { padding: 0 200px 60px; }
+
+.highlights {
+  padding: 30px 60px;
+  border: 2px solid var(--yellow);
+  border-radius: 20px;
+}
+
+.highlights__title {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--divider);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 28.8px;
+  text-transform: capitalize;
+}
+
+.highlights__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+  margin-top: 25px;
+}
+
+.highlights__icon { width: 48px; height: 48px; }
+
+.highlights__heading {
+  margin-top: 15px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 27px;
+}
+
+.highlights__text {
+  margin-top: 10px;
+  font-size: 16px;
+  line-height: 25.6px;
+  letter-spacing: -0.03em;
+}
+
+/* =====================================================================
+   Top Tours
+   ===================================================================== */
+.top-tours-container { padding: 0 125px 60px; }
+
+.top-tours {
+  padding: 65px 0;
+  border-radius: 20px;
+  background: var(--navy);
+  color: #fff;
+  overflow: hidden;
+}
+
+.top-tours__title {
+  padding: 0 76px 25px;
+  font-size: 42px;
+  font-weight: 700;
+  line-height: 50.4px;
+  letter-spacing: -0.03em;
+}
+
+/* Horizontal scroller: native overflow + scroll snapping, no JS */
+.tour-carousel {
+  display: flex;
+  padding-bottom: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: 76px;
+}
+
+.tour-carousel::after {          /* room after the last card */
+  content: "";
+  flex: 0 0 68px;
+}
+
+.tour-carousel::-webkit-scrollbar { height: 8px; }
+.tour-carousel::-webkit-scrollbar-track { background: var(--track); border-radius: 8px; margin: 0 76px; }
+.tour-carousel::-webkit-scrollbar-thumb { background: var(--thumb); border-radius: 8px; }
+
+/* Each slide is 25% of the row, like the original's col-md-3 tiles */
+.tour-slide {
+  flex: 0 0 25%;
+  min-width: 0;             /* lets long one-line titles shrink with an ellipsis */
+  padding: 0 8px;
+  scroll-snap-align: start;
+}
+
+.tour-slide:first-child { margin-left: 76px; }
+
+.tour-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text);
+}
+
+.tour-card__media {
+  position: relative;
+  aspect-ratio: 5 / 3;
+  background: #e7e6e6;
+}
+
+.tour-card__media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tour-card__placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.tour-card__heart {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(60, 90, 130, .7);
+}
+
+.tour-card__heart svg { width: 18px; height: 18px; }
+
+.tour-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 14px 15px 10px;
+}
+
+.tour-card__title {
+  overflow: hidden;
+  color: var(--card-title);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22.4px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tour-card__rating {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  margin-top: 6px;
+}
+
+.tour-card__score {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 35px;
+  height: 34px;
+  border-radius: 4px;
+  background: var(--badge);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.tour-card__label {
+  display: block;
+  color: var(--badge);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18.2px;
+}
+
+.tour-card__reviews {
+  display: block;
+  color: #6a6a6a;
+  font-size: 12px;
+  line-height: 15px;
+}
+
+.tour-card__recommend {
+  display: flex;
+  align-items: center;
+  min-height: 16px;
+  margin-top: 15px;
+  font-size: 12px;
+  line-height: 15.6px;
+}
+
+.tour-card__check {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  padding: 2px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fe753a 14.6%, #cd5600 85.4%);
+}
+
+.tour-card__footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 21px;
+}
+
+.tour-card__from {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 11px;
+  text-transform: uppercase;
+}
+
+.tour-card__price {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.tour-card__per {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 10px;
+}
+
+.btn-reserve {
+  display: block;
+  width: 47%;
+  height: 35px;
+  padding: 10px 16px;
+  overflow: hidden;
+  border-radius: 52px;
+  background: var(--orange);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 15px;
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.btn-reserve:hover { background: var(--orange-hover); }
+.btn-reserve--disabled { background: #b9b9b9; cursor: not-allowed; }
+
+.top-tours__cta {
+  display: flex;
+  justify-content: center;
+  margin-top: 19px;
+}
+
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 15px;
+  border: 1px solid #fff;
+  border-radius: 52px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 16.8px;
+}
+
+.btn-outline:hover { background: #fff; color: var(--navy); }
+
+/* Firefox has no ::-webkit-scrollbar; Chrome would ignore the rules above
+   if these standard properties were set for it too. */
+@supports not selector(::-webkit-scrollbar) {
+  .category-tabs { scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; }
+  .tour-carousel { scrollbar-width: thin; scrollbar-color: var(--thumb) var(--track); }
+}
+
+/* =====================================================================
+   Search band (landing page + error page)
+   ===================================================================== */
+.search-band {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - var(--header-h));
+  padding: 64px 24px;
+  background: linear-gradient(90deg, var(--teal-1), var(--teal-2));
+  color: #fff;
+  text-align: center;
+}
+
+.search-band__title {
+  font-size: clamp(32px, 3.6vw, 56px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+
+.search-band__text {
+  max-width: 640px;
+  margin-top: 16px;
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.search-pill {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 680px;
+  height: 86px;
+  margin-top: 40px;
+  padding: 0 14px 0 42px;
+  border-radius: 43px;
+  background: #fff;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .12);
+}
+
+.search-pill:focus-within { box-shadow: 0 0 0 4px rgba(255, 199, 0, .55), 0 6px 24px rgba(0, 0, 0, .12); }
+
+.search-pill__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-search);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.search-pill__input::placeholder { color: var(--text); opacity: 1; }
+
+.search-pill__button {
+  flex: 0 0 auto;
+  width: 185px;
+  height: 58px;
+  border: 0;
+  border-radius: 29px;
+  background: linear-gradient(90deg, var(--cta-1), var(--cta-2));
+  color: #1c0e00;
+  font-family: var(--font-search);
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.search-pill__button:hover { filter: brightness(1.05); }
+
+.search-band__link {
+  margin-top: 24px;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* =====================================================================
+   Responsive
+   ===================================================================== */
+@media (max-width: 1280px) {
+  .hero__title { font-size: 64px; }
+  .explore,
+  .highlights-container { padding-left: 64px; padding-right: 64px; }
+  .top-tours-container { padding-left: 32px; padding-right: 32px; }
+  .tour-slide { flex-basis: 33.333%; }
+}
+
+@media (max-width: 1100px) {
+  .site-nav__link { display: none; }
+  .highlights__grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 768px) {
+  :root { --header-h: 72px; }
+  .site-header__inner { padding: 0 16px; }
+  .site-header__logo img { width: 200px; }
+  .btn-search-activities span { display: none; }
+  .btn-menu img { width: 42px; height: 42px; }
+  .breadcrumb { height: auto; padding: 12px 16px; }
+  .hero { height: 480px; margin-bottom: 40px; }
+  .hero__title { font-size: 40px; letter-spacing: -0.04em; }
+  .explore,
+  .highlights-container,
+  .top-tours-container { padding-left: 16px; padding-right: 16px; }
+  .explore__title,
+  .top-tours__title { font-size: 30px; line-height: 38px; }
+  .explore__lead { font-size: 18px; line-height: 26px; }
+  .highlights { padding: 24px; }
+  .highlights__grid { grid-template-columns: 1fr; }
+  .top-tours { padding: 40px 0; }
+  .top-tours__title { padding: 0 20px 20px; }
+  .tour-slide { flex-basis: 85%; }
+  .tour-slide:first-child { margin-left: 12px; }
+  .tour-carousel { scroll-padding-left: 12px; }
+  .tour-carousel::-webkit-scrollbar-track { margin: 0 20px; }
+  .search-pill { height: 68px; padding: 0 8px 0 22px; }
+  .search-pill__input { font-size: 15px; }
+  .search-pill__button { width: 120px; height: 52px; font-size: 16px; }
+}
