@@ -5,12 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net"
 	"net/http"
 	"net/url"
 	"strings"
 	"time"
+	"varoom/helpers"
 	"varoom/models"
 )
 
@@ -41,7 +41,7 @@ func NewClient(baseURL, apiKey string, timeout time.Duration) *Client {
 	return &Client{
 		baseURL: strings.TrimRight(baseURL, "/"),
 		apiKey:  apiKey,
-		http:    &http.Client{Timeout: timeout},
+		http:    helpers.NewClient(timeout),
 	}
 }
 
@@ -49,34 +49,22 @@ func (c *Client) Get(ctx context.Context, location string) (models.ActivitiesRes
 	var out models.ActivitiesResponse
 
 	endpoint := c.baseURL + "/api/v1/get-activities/" + url.PathEscape(location)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
-	if err != nil {
-		return out, fmt.Errorf("%w: building request: %v", ErrUnavailable, err)
-	}
-	req.Header.Set("X-Api-Key", c.apiKey)
-	req.Header.Set("Accept", "application/json")
+	headers := map[string]string{"X-Api-Key": c.apiKey}
 
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return out, classifyTransportError(err)
-	}
-	defer resp.Body.Close()
-
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBodyBytes))
+	status, body, err := helpers.HTTPGet(ctx, c.http, endpoint, headers)
 	if err != nil {
 		return out, classifyTransportError(err)
 	}
 
-	if resp.StatusCode != http.StatusOK {
+	if status != http.StatusOK {
 		var apiErr models.ErrorResponse
 		_ = json.Unmarshal(body, &apiErr)
-		return out, &APIError{StatusCode: resp.StatusCode, Message: apiErr.Error}
+		return out, &APIError{StatusCode: status, Message: apiErr.Error}
 	}
 
 	if err := json.Unmarshal(body, &out); err != nil {
 		return out, fmt.Errorf("%w: %v", ErrInvalidResponse, err)
 	}
-
 	return out, nil
 }
 

@@ -5,13 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net"
 	"net/http"
 	"net/url"
 	"strings"
 	"time"
 
+	"varoom/helpers"
 	"varoom/models"
 )
 
@@ -34,8 +34,6 @@ func (e *StatusError) Error() string {
 
 func (e *StatusError) Unwrap() error { return ErrUpstream }
 
-const maxBodyBytes = 5 << 20 // 5 MiB
-
 type Client struct {
 	baseURL string
 	origin  string
@@ -46,7 +44,7 @@ func NewClient(baseURL, origin string, timeout time.Duration) *Client {
 	return &Client{
 		baseURL: strings.TrimRight(baseURL, "/"),
 		origin:  origin,
-		http:    &http.Client{Timeout: timeout},
+		http:    helpers.NewClient(timeout),
 	}
 }
 
@@ -89,28 +87,13 @@ func ToCategorySlug(slug string) string {
 }
 
 func (c *Client) getJSON(ctx context.Context, endpoint string, headers map[string]string, out any) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
-	if err != nil {
-		return fmt.Errorf("%w: building request: %v", ErrUpstream, err)
-	}
-	req.Header.Set("Accept", "application/json")
-	for k, v := range headers {
-		req.Header.Set(k, v)
-	}
-
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return classifyTransportError(err)
-	}
-	defer resp.Body.Close()
-
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBodyBytes))
+	status, body, err := helpers.HTTPGet(ctx, c.http, endpoint, headers)
 	if err != nil {
 		return classifyTransportError(err)
 	}
 
-	if resp.StatusCode != http.StatusOK {
-		return &StatusError{Endpoint: req.URL.Path, StatusCode: resp.StatusCode}
+	if status != http.StatusOK {
+		return &StatusError{Endpoint: endpointPath(endpoint), StatusCode: status}
 	}
 
 	if err := json.Unmarshal(body, out); err != nil {
@@ -128,4 +111,11 @@ func classifyTransportError(err error) error {
 		return fmt.Errorf("%w: %v", ErrTimeout, err)
 	}
 	return fmt.Errorf("%w: %v", ErrUpstream, err)
+}
+
+func endpointPath(endpoint string) string {
+	if u, err := url.Parse(endpoint); err == nil {
+		return u.Path
+	}
+	return endpoint
 }
