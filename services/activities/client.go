@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 	"varoom/models"
 )
@@ -38,7 +39,7 @@ type Client struct {
 
 func NewClient(baseURL, apiKey string, timeout time.Duration) *Client {
 	return &Client{
-		baseURL: baseURL,
+		baseURL: strings.TrimRight(baseURL, "/"),
 		apiKey:  apiKey,
 		http:    &http.Client{Timeout: timeout},
 	}
