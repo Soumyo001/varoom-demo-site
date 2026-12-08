@@ -10,6 +10,7 @@ import (
 
 	"varoom/models"
 	"varoom/services/activities"
+	"varoom/services/travelapi"
 
 	"github.com/beego/beego/v2/core/logs"
 )
@@ -42,12 +43,13 @@ type ActivitiesController struct {
 }
 
 func (c *ActivitiesController) Get() {
-	location := strings.TrimSpace(c.Ctx.Input.Param(":location"))
-
-	if msg := validateLocation(location); msg != "" {
-		c.renderError(http.StatusBadRequest, "Please enter a destination", msg, location)
+	path := cleanPath(c.Ctx.Input.Param(":splat"))
+	if msg := validateLocation(path); msg != "" {
+		c.renderError(http.StatusBadRequest, "Please enter a destination", msg, path)
 		return
 	}
+
+	location := travelapi.ToCategorySlug(path)
 
 	ctx := c.Ctx.Request.Context()
 	ch := make(chan asyncResult[models.ActivitiesResponse], 1)
@@ -59,14 +61,14 @@ func (c *ActivitiesController) Get() {
 
 	data, err := await(ctx, ch)
 	if err != nil {
-		status, title, message := pageError(err, location)
-		logs.Error("activities page %q -> %d: %v", location, status, err)
-		c.renderError(status, title, message, location)
+		status, title, message := pageError(err, path)
+		logs.Error("activities page %q -> %d: %v", path, status, err)
+		c.renderError(status, title, message, path)
 		return
 	}
 
 	c.Data["Title"] = "Activities and Things To Do in " + data.LocationName
-	c.Data["Location"] = location
+	c.Data["Location"] = path
 	c.Data["LocationName"] = data.LocationName
 	c.Data["FullName"] = data.FullName
 	c.Data["LocationPhrase"] = locationPhrase(data.LocationName)
@@ -85,7 +87,7 @@ func buildBreadcrumbs(items []models.BreadcrumbItem) []crumbLink {
 	for i, item := range items {
 		crumbs = append(crumbs, crumbLink{
 			Name:    item.Name,
-			Href:    "/activities/" + url.PathEscape(item.Name),
+			Href:    activitiesHref(item.Slug, item.Name),
 			Current: i == len(items)-1,
 		})
 	}
@@ -135,4 +137,26 @@ func pageError(err error, location string) (int, string, string) {
 
 	return http.StatusBadGateway, "Activities are temporarily unavailable",
 		"We couldn't load activities right now. Please try again shortly."
+}
+
+func activitiesHref(slug, name string) string {
+	path := cleanPath(slug)
+	if path == "" {
+		return "/activities/" + url.PathEscape(name)
+	}
+	segments := strings.Split(path, "/")
+	for i, s := range segments {
+		segments[i] = url.PathEscape(s)
+	}
+	return "/activities/" + strings.Join(segments, "/")
+}
+
+func cleanPath(raw string) string {
+	var segments []string
+	for _, s := range strings.Split(raw, "/") {
+		if s = strings.TrimSpace(s); s != "" {
+			segments = append(segments, s)
+		}
+	}
+	return strings.Join(segments, "/")
 }

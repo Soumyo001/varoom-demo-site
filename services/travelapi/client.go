@@ -86,6 +86,10 @@ func ToCategorySlug(slug string) string {
 	return strings.ReplaceAll(slug, "/", ":")
 }
 
+func IsCategorySlug(slug string) bool {
+	return strings.Contains(slug, ":")
+}
+
 func (c *Client) getJSON(ctx context.Context, endpoint string, headers map[string]string, out any) error {
 	status, body, err := helpers.HTTPGet(ctx, c.http, endpoint, headers)
 	if err != nil {

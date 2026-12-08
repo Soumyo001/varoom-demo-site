@@ -199,3 +199,18 @@ func TestLookupLocation_ParentCancelStopsCall(t *testing.T) {
 		t.Fatalf("LookupLocation ignored the cancellation and waited %s", elapsed)
 	}
 }
+
+func TestIsCategorySlug(t *testing.T) {
+	cases := map[string]bool{
+		"usa:florida:destin": true,
+		"usa:florida":        true,
+		"destin":             false,
+		"usa":                false,
+		"new york":           false,
+	}
+	for in, want := range cases {
+		if got := IsCategorySlug(in); got != want {
+			t.Errorf("IsCategorySlug(%q) = %v, want %v", in, got, want)
+		}
+	}
+}

@@ -28,7 +28,7 @@ func Register(cfg *controllers.Config) {
 	beego.Router("/search", &controllers.SearchController{}, "get:Get")
 
 	activitiesPage := &controllers.ActivitiesController{}
-	beego.Router("/activities/:location", activitiesPage, "get:Get")
+	beego.Router("/activities/*", activitiesPage, "get:Get")
 	beego.Router("/activities", activitiesPage, "get:Get")
 	beego.Router("/activities/", activitiesPage, "get:Get")
 

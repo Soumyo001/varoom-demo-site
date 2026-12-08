@@ -39,17 +39,21 @@ func (c *ActivitiesAPIController) Get() {
 	}
 
 	ctx := c.Ctx.Request.Context()
-	slugCh := make(chan asyncResult[string], 1)
+	slug := location
 
-	go func() {
-		slug, err := activitiesFetcher.LookupLocation(ctx, location)
-		slugCh <- asyncResult[string]{data: slug, err: err}
-	}()
+	if !travelapi.IsCategorySlug(location) {
+		slugCh := make(chan asyncResult[string], 1)
+		go func() {
+			slug, err := activitiesFetcher.LookupLocation(ctx, location)
+			slugCh <- asyncResult[string]{data: slug, err: err}
+		}()
 
-	slug, err := await(ctx, slugCh)
-	if err != nil {
-		c.fail(location, err)
-		return
+		resolved, err := await(ctx, slugCh)
+		if err != nil {
+			c.fail(location, err)
+			return
+		}
+		slug = resolved
 	}
 
 	catCh := make(chan asyncResult[models.CategoryResponse], 1)
