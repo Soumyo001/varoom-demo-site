@@ -142,7 +142,7 @@ func trimSlash(s string) string {
 }
 
 const (
-	layoutTemplate    = "layout.tpl"
+	layoutTemplate    = "layouts/main.tpl"
 	maxLocationLength = 100
 )
 
@@ -172,7 +172,7 @@ func (c *BaseController) renderError(status int, title, message, location string
 	c.Data["ErrorTitle"] = title
 	c.Data["ErrorMessage"] = message
 	c.Data["Location"] = location
-	c.render(status, "error.tpl")
+	c.render(status, "pages/error.tpl")
 }
 
 func (c *BaseController) writeJSON(status int, v any) {

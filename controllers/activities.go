@@ -77,7 +77,7 @@ func (c *ActivitiesController) Get() {
 	c.Data["AverageRating"] = data.AverageRating
 	c.Data["Activities"] = data.Activities
 
-	c.render(http.StatusOK, "activities.tpl")
+	c.render(http.StatusOK, "pages/activities.tpl")
 }
 
 func buildBreadcrumbs(items []models.BreadcrumbItem) []crumbLink {
