@@ -20,8 +20,6 @@ var (
 	ErrInvalidResponse = errors.New("internal activities API returned invalid JSON")
 )
 
-const maxBodyBytes = 5 << 20
-
 type APIError struct {
 	StatusCode int
 	Message    string
