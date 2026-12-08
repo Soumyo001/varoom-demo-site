@@ -43,7 +43,7 @@ type ActivitiesController struct {
 }
 
 func (c *ActivitiesController) Get() {
-	path := cleanPath(c.Ctx.Input.Param(":splat"))
+	path := activitiesPath(c.Ctx.Request.URL.Path)
 	if msg := validateLocation(path); msg != "" {
 		c.renderError(http.StatusBadRequest, "Please enter a destination", msg, path)
 		return
@@ -149,6 +149,10 @@ func activitiesHref(slug, name string) string {
 		segments[i] = url.PathEscape(s)
 	}
 	return "/activities/" + strings.Join(segments, "/")
+}
+
+func activitiesPath(urlPath string) string {
+	return cleanPath(strings.TrimPrefix(urlPath, "/activities"))
 }
 
 func cleanPath(raw string) string {

@@ -51,3 +51,19 @@ func TestActivitiesHref_FallsBackToName(t *testing.T) {
 		t.Errorf("got %q, want /activities/New%%20York", got)
 	}
 }
+
+func TestActivitiesPath(t *testing.T) {
+	cases := map[string]string{
+		"/activities":                     "",
+		"/activities/":                    "",
+		"/activities/destin":              "destin",
+		"/activities/new york":            "new york",
+		"/activities/usa/florida/destin":  "usa/florida/destin",
+		"/activities/usa/florida/destin/": "usa/florida/destin",
+	}
+	for in, want := range cases {
+		if got := activitiesPath(in); got != want {
+			t.Errorf("activitiesPath(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
