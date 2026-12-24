@@ -2,11 +2,20 @@ package controllers
 
 import (
 	"testing"
-
 	"varoom/models"
+
+	"github.com/stretchr/testify/suite"
 )
 
-func TestCleanPath(t *testing.T) {
+type ActivitiesSuite struct {
+	suite.Suite
+}
+
+func TestActivitiesSuit(t *testing.T) {
+	suite.Run(t, new(ActivitiesSuite))
+}
+
+func (s *ActivitiesSuite) TestCleanPath() {
 	cases := map[string]string{
 		"destin":                 "destin",
 		"usa/florida/destin":     "usa/florida/destin",
@@ -16,43 +25,11 @@ func TestCleanPath(t *testing.T) {
 		"new york":               "new york",
 	}
 	for in, want := range cases {
-		if got := cleanPath(in); got != want {
-			t.Errorf("cleanPath(%q) = %q, want %q", in, got, want)
-		}
+		s.Equal(want, cleanPath(in), "cleanPath(%q)", in)
 	}
 }
 
-func TestBuildBreadcrumbs_UsesSlugURLs(t *testing.T) {
-	crumbs := buildBreadcrumbs([]models.BreadcrumbItem{
-		{Name: "USA", Slug: "usa"},
-		{Name: "Florida", Slug: "usa/florida"},
-		{Name: "Fort Walton Beach - Destin", Slug: "usa/florida/fort-walton-beach-destin"},
-		{Name: "Destin", Slug: "usa/florida/destin"},
-	})
-
-	want := []string{
-		"/activities/usa",
-		"/activities/usa/florida",
-		"/activities/usa/florida/fort-walton-beach-destin",
-		"/activities/usa/florida/destin",
-	}
-	for i, c := range crumbs {
-		if c.Href != want[i] {
-			t.Errorf("crumb %d href = %q, want %q", i, c.Href, want[i])
-		}
-		if c.Current != (i == len(crumbs)-1) {
-			t.Errorf("crumb %d Current = %v", i, c.Current)
-		}
-	}
-}
-
-func TestActivitiesHref_FallsBackToName(t *testing.T) {
-	if got := activitiesHref("", "New York"); got != "/activities/New%20York" {
-		t.Errorf("got %q, want /activities/New%%20York", got)
-	}
-}
-
-func TestActivitiesPath(t *testing.T) {
+func (s *ActivitiesSuite) TestActivitiesPath() {
 	cases := map[string]string{
 		"/activities":                     "",
 		"/activities/":                    "",
@@ -61,9 +38,38 @@ func TestActivitiesPath(t *testing.T) {
 		"/activities/usa/florida/destin":  "usa/florida/destin",
 		"/activities/usa/florida/destin/": "usa/florida/destin",
 	}
+
 	for in, want := range cases {
-		if got := activitiesPath(in); got != want {
-			t.Errorf("activitiesPath(%q) = %q, want %q", in, got, want)
-		}
+		s.Equal(want, activitiesPath(in), "activitiesPath(%q)", in)
 	}
+}
+
+func (s *ActivitiesSuite) TestBreadcrumbLinks() {
+	crumbs := buildBreadcrumbs([]models.BreadcrumbItem{
+		{Name: "USA", Slug: "usa"},
+		{Name: "Florida", Slug: "usa/florida"},
+		{Name: "Fort Walton Beach - Destin", Slug: "usa/florida/fort-walton-beach-destin"},
+		{Name: "Destin", Slug: "usa/florida/destin"},
+	})
+
+	s.Require().Len(crumbs, 4)
+
+	var hrefs []string
+	for _, c := range crumbs {
+		hrefs = append(hrefs, c.Href)
+	}
+	s.Equal([]string{
+		"/activities/usa",
+		"/activities/usa/florida",
+		"/activities/usa/florida/fort-walton-beach-destin",
+		"/activities/usa/florida/destin",
+	}, hrefs)
+
+	s.True(crumbs[3].Current, "last crumb is the current page")
+	s.False(crumbs[0].Current)
+	s.False(crumbs[2].Current)
+}
+
+func (s *ActivitiesSuite) TestHrefWithoutSlug() {
+	s.Equal("/activities/New%20York", activitiesHref("", "New York"))
 }
