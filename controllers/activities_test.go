@@ -11,7 +11,7 @@ type ActivitiesSuite struct {
 	suite.Suite
 }
 
-func TestActivitiesSuit(t *testing.T) {
+func TestActivitiesSuite(t *testing.T) {
 	suite.Run(t, new(ActivitiesSuite))
 }
 
