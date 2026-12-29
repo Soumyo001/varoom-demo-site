@@ -23,6 +23,7 @@ It exposes a JSON API that aggregates data from TravelAPI, and a server-rendered
 - Go 1.25, Beego v2.1 (MVC framework), bee v2 (dev tool)
 - Go `html/template` through Beego views (`.tpl`)
 - Plain CSS (Inter and Mulish fonts)
+- Testify (suite, assert, mock) for tests
 
 ## Project structure
 
@@ -182,10 +183,14 @@ go vet ./...
 go test ./... -race
 ```
 
-The tests use local fake servers (`httptest`), never the real TravelAPI. They cover the slug
-transform, slug detection, the `Origin` header, response decoding, timeouts, non-200
-responses, invalid JSON, cancellation, the shared HTTP client, breadcrumb links, path
-cleaning, and image address building.
+The controller layer is tested with Testify suites (`stretchr/testify/suite`), one test
+file per controller. The tests send real requests through Beego's router and templates
+using `httptest`, and replace the TravelAPI and internal API clients with `testify/mock`
+fakes, so no network is needed. They cover config loading, the search redirect, the home
+and error pages, slug handling, and every API error status.
+
+Other packages (`helpers`, `routers`, `services`) have their own tests using local fake
+servers, never the real TravelAPI.
 
 ## Notes
 
